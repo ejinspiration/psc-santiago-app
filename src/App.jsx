@@ -482,17 +482,24 @@ function Login({onLoggedIn,onRecovery,success=''}) {
  return <div className="login-page"><form className="login-card" onSubmit={handleSubmit}><img className="psc-logo login-logo" src={PSC_LOGO} alt="Panamá Shipping Co."/><h1>Control Santiago</h1><p>Acceso privado de administración.</p><label>Correo</label><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/><label>Contraseña</label><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/>{error&&<div className="error-box">{error}</div>}{success&&<div className="notice success" role="status">{success}</div>}<button className="primary-button" disabled={loading}>{loading?'Ingresando…':'Ingresar'}</button><button className="link-button" type="button" disabled={loading} onClick={onRecovery}>¿Olvidaste la contraseña?</button></form></div>
 }
 function ResetPassword({session,onVerified,onComplete}) {
- const [email,setEmail]=useState(''),[code,setCode]=useState(''),[sent,setSent]=useState(false),[password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('')
+ const [email,setEmail]=useState(''),[link,setLink]=useState(''),[sent,setSent]=useState(false),[password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('')
  const back=()=>window.location.replace(window.location.pathname)
  async function request(e){
-  e.preventDefault();setError('');setMessage('');setCode('');setBusy(true)
-  try{const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:recoveryUrl});if(error){setError('No se pudo solicitar el código. Espera un momento y vuelve a intentar.');return}setSent(true);setMessage('Revisa tu correo, incluida la carpeta de correo no deseado. Escribe el último código recibido.')}
+  e.preventDefault();setError('');setMessage('');setLink('');setBusy(true)
+  try{const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:recoveryUrl});if(error){setError('No se pudo solicitar el correo. Espera un momento y vuelve a intentar.');return}setSent(true);setMessage('En el correo más reciente, mantén presionado el botón Reset password y selecciona Copiar enlace. Pégalo aquí sin abrirlo.')}
   catch{setError('No se pudo conectar. Intenta nuevamente.')}finally{setBusy(false)}
  }
  async function verify(e){
   e.preventDefault();setError('');setMessage('');setBusy(true)
-  try{const {data,error}=await supabase.auth.verifyOtp({email:email.trim(),token:code.trim().replace(/\s/g,''),type:'recovery'});if(error||!data.session){setError('El código no es válido o se ha utilizado. Solicita un código nuevo e inténtalo una vez más.');return}setCode('');onVerified(data.session)}
-  catch{setError('No se pudo verificar el código. Intenta nuevamente.')}finally{setBusy(false)}
+  try{
+   let url
+   try{url=new URL(link.trim())}catch{setError('Pega el enlace completo copiado del botón Reset password del correo.');return}
+   const origin=new URL(import.meta.env.VITE_SUPABASE_URL).origin
+   if(url.origin!==origin||url.pathname!=='/auth/v1/verify'||url.searchParams.get('type')!=='recovery'||!url.searchParams.get('token')){setError('Este enlace no corresponde a la recuperación de PSC. Copia el enlace original del correo.');return}
+   const {data,error}=await supabase.auth.verifyOtp({token_hash:url.searchParams.get('token'),type:'recovery'})
+   if(error||!data.session){setError('No se pudo verificar el enlace. Solicita un correo nuevo y copia el enlace sin abrirlo.');return}
+   setLink('');onVerified(data.session)
+  }catch{setError('No se pudo verificar el enlace. Intenta nuevamente.')}finally{setBusy(false)}
  }
  async function submit(e) {
   e.preventDefault();setError('')
@@ -501,11 +508,11 @@ function ResetPassword({session,onVerified,onComplete}) {
   setBusy(true)
   try{
    const {error}=await supabase.auth.updateUser({password})
-   if(error){setError('No se pudo actualizar la contraseña. Vuelve a solicitar el código si tu sesión expiró.');return}
+   if(error){setError('No se pudo actualizar la contraseña. Vuelve a solicitar la recuperación si tu sesión expiró.');return}
    await supabase.auth.signOut({scope:'local'});onComplete()
   }catch{setError('No se pudo conectar. Intenta nuevamente.')}finally{setBusy(false)}
  }
- return <div className="login-page"><form className="login-card" onSubmit={session?submit:sent?verify:request}><img className="psc-logo login-logo" src={PSC_LOGO} alt="Panamá Shipping Co."/><h1>{session?'Establecer contraseña':'Recuperar acceso'}</h1>{session?<><p>Elige una contraseña nueva exclusivamente para PSC.</p><label>Nueva contraseña</label><input type="password" autoComplete="new-password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)} required/><label>Confirmar contraseña</label><input type="password" autoComplete="new-password" minLength={12} value={confirmation} onChange={e=>setConfirmation(e.target.value)} required/></>:<><p>{sent?'Escribe el código de recuperación de tu correo. No necesitas abrir enlaces.':'Solicita un código seguro para recuperar tu cuenta.'}</p><label>Correo</label><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} readOnly={sent} required/>{sent&&<><label>Código de recuperación</label><input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,''))} required/></>}</>}{error&&<div className="error-box" role="alert">{error}</div>}{message&&!session&&<div className="notice success" role="status">{message}</div>}<button className="primary-button" disabled={busy}>{busy?'Procesando…':session?'Guardar nueva contraseña':sent?'Verificar código':'Enviar código'}</button>{sent&&!session&&<button type="button" className="link-button" disabled={busy} onClick={()=>{setSent(false);setCode('');setError('');setMessage('')}}>Solicitar otro código</button>}<button type="button" className="link-button" disabled={busy} onClick={back}>Volver a ingresar</button></form></div>
+ return <div className="login-page"><form className="login-card" onSubmit={session?submit:sent?verify:request}><img className="psc-logo login-logo" src={PSC_LOGO} alt="Panamá Shipping Co."/><h1>{session?'Establecer contraseña':'Recuperar acceso'}</h1>{session?<><p>Elige una contraseña nueva exclusivamente para PSC.</p><label>Nueva contraseña</label><input type="password" autoComplete="new-password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)} required/><label>Confirmar contraseña</label><input type="password" autoComplete="new-password" minLength={12} value={confirmation} onChange={e=>setConfirmation(e.target.value)} required/></>:sent?<><p>En tu correo, mantén presionado Reset password, copia el enlace sin abrirlo y pégalo en este campo privado.</p><label>Enlace privado de recuperación</label><input type="password" autoComplete="off" value={link} onChange={e=>setLink(e.target.value)} required/></>:<><p>Solicita un correo seguro para recuperar tu cuenta.</p><label>Correo</label><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></>}{error&&<div className="error-box" role="alert">{error}</div>}{message&&!session&&<div className="notice success" role="status">{message}</div>}<button className="primary-button" disabled={busy}>{busy?'Procesando…':session?'Guardar nueva contraseña':sent?'Verificar enlace':'Enviar correo'}</button>{!session&&<button type="button" className="link-button" disabled={busy} onClick={()=>{setSent(!sent);setLink('');setError('');setMessage('')}}>{sent?'Solicitar otro correo':'Ya tengo el correo de recuperación'}</button>}<button type="button" className="link-button" disabled={busy} onClick={back}>Volver a ingresar</button></form></div>
 }
 
 function Dashboard({ session }) {
