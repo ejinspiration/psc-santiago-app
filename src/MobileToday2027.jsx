@@ -1,82 +1,71 @@
 import {useEffect,useMemo,useState} from 'react'
 import {supabase} from './lib/supabase'
-import {buildDailyClose,panamaDay} from './lib/dailyClose2027.mjs'
+import {panamaDay} from './lib/dailyClose2027.mjs'
 import {invoiceBrief} from './lib/mobileBrief2027.mjs'
 import {expenseBrief} from './lib/expenseBrief2027.mjs'
 import {money} from './lib/treasury2027.mjs'
+import {estimateClose} from './lib/closeEstimates2027.mjs'
 import TransferChecklist2027 from './TransferChecklist2027'
-const show=n=>n==null?'Sin verificar':String(n)
-export default function MobileToday2027({cash=[],yappy=[],alvin=[],payments=[],profitability=[],errors={},loading=false,onRefresh,goDesktop}){
- const [today,setToday]=useState(()=>panamaDay())
- const [snapshot,setSnapshot]=useState(null),[phone,setPhone]=useState(''),[briefLoading,setBriefLoading]=useState(true)
- const [expenseSnapshot,setExpenseSnapshot]=useState(null),[expenseError,setExpenseError]=useState(false)
- const [rayoClose,setRayoClose]=useState(null),[rayoError,setRayoError]=useState(false)
- const [briefError,setBriefError]=useState(false),[revision,setRevision]=useState(0)
+const formatDay=d=>new Intl.DateTimeFormat('es-PA',{dateStyle:'full',timeZone:'America/Panama'}).format(new Date(d+'T12:00:00-05:00'))
+const yesterday=d=>new Date(new Date(d+'T12:00:00Z').getTime()-86400000).toISOString().slice(0,10)
+const show=n=>n==null?'No reportado':money(n)
+const Row=({label,value})=><div className="close-line"><span>{label}</span><strong>{show(value)}</strong></div>
+export default function MobileToday2027({onRefresh,goDesktop}){
+ const [today,setToday]=useState(()=>panamaDay()),[selected,setSelected]=useState(null),[revision,setRevision]=useState(0)
+ const [result,setResult]=useState(null),[brief,setBrief]=useState(null),[phone,setPhone]=useState('')
+ const [loading,setLoading]=useState(true),[error,setError]=useState(false)
  useEffect(()=>{
-  let active=true;setBriefLoading(true);setBriefError(false);setSnapshot(null);setPhone('');setExpenseSnapshot(null);setExpenseError(false);setRayoClose(null);setRayoError(false)
+  let active=true;setLoading(true);setError(false);setResult(null)
+  let q=supabase.from('psc_mobile_close_snapshots').select('branch,closing_day,observed_at,complete,cash_to_deposit_cents,yappy_cents,card_cents,credit_cents,clave_cents,ach_cents,packages_delivered,pounds_delivered,cash_balanced').eq('branch','Santiago').eq('complete',true)
+  q=selected?q.eq('closing_day',selected):q.lte('closing_day',today)
+  Promise.all([q.order('closing_day',{ascending:false}).order('observed_at',{ascending:false}).limit(1).maybeSingle(),supabase.from('payment_method_commissions').select('payment_method,effective_from,base_rate_percent,tax_on_commission_percent').lte('effective_from',today)])
+  .then(([a,b])=>{if(!active)return;if(a.error){setError(true);return}setResult({selected,today,close:a.data,rates:b.error?[]:b.data||[],rateError:!!b.error})})
+  .catch(()=>{if(active)setError(true)}).finally(()=>{if(active)setLoading(false)})
+  return()=>{active=false}
+ },[selected,today,revision])
+ const current=result?.selected===selected&&result?.today===today?result:null
+ const close=current?.close??null
+ const date=selected||close?.closing_day||yesterday(today)
+ const month=date.slice(0,7)+'-01'
+ useEffect(()=>{
+  let active=true;setBrief(null)
   Promise.all([
    supabase.from('psc_mobile_invoice_snapshots').select('branch,complete,observed_at,invoices').eq('branch','Santiago').eq('complete',true).order('observed_at',{ascending:false}).limit(1).maybeSingle(),
    supabase.from('psc_mobile_settings').select('david_phone').eq('branch','Santiago').maybeSingle(),
-   supabase.from('psc_mobile_expense_snapshots').select('branch,period_start,period_end,complete,observed_at,entries').eq('branch','Santiago').eq('complete',true).eq('period_start',today.slice(0,7)+'-01').order('observed_at',{ascending:false}).limit(1).maybeSingle()
-   ,supabase.from('psc_mobile_close_snapshots').select('branch,closing_day,observed_at,complete,cash_collected_cents,opening_float_cents,physical_cash_cents,closing_float_cents,cash_to_deposit_cents,yappy_cents,card_cents,packages_delivered,pounds_delivered,cash_balanced').eq('branch','Santiago').eq('complete',true).lte('closing_day',today).order('closing_day',{ascending:false}).order('observed_at',{ascending:false}).limit(1).maybeSingle()
-  ]).then(([a,b,c,d])=>{if(active){if(a.error)setBriefError(true);else setSnapshot(a.data);if(!b.error)setPhone(b.data?.david_phone||'');if(c.error)setExpenseError(true);else setExpenseSnapshot(c.data);if(d.error)setRayoError(true);else setRayoClose(d.data)}}).catch(()=>{if(active){setBriefError(true);setExpenseError(true);setRayoError(true)}}).finally(()=>{if(active)setBriefLoading(false)})
+   supabase.from('psc_mobile_expense_snapshots').select('branch,period_start,period_end,complete,observed_at,entries').eq('branch','Santiago').eq('complete',true).eq('period_start',month).order('observed_at',{ascending:false}).limit(1).maybeSingle()
+  ]).then(([a,b,c])=>{if(active){setBrief({invoice:a.data,expense:c.data});if(!b.error)setPhone(b.data?.david_phone||'')}}).catch(()=>{if(active)setBrief({})})
   return()=>{active=false}
- },[revision,today])
- useEffect(()=>{const wake=()=>{if(document.visibilityState==='visible'){setToday(panamaDay());setRevision(r=>r+1);onRefresh?.()}};document.addEventListener('visibilitychange',wake);return()=>document.removeEventListener('visibilitychange',wake)},[onRefresh])
- const report=useMemo(()=>buildDailyClose({day:today,cash,yappy,alvin,payments,profitability,errors}),[today,cash,yappy,alvin,payments,profitability,errors])
- const expenses=useMemo(()=>expenseBrief(expenseSnapshot,today),[expenseSnapshot,today])
- const invoices=useMemo(()=>invoiceBrief(snapshot,today),[snapshot,today])
+ },[month,revision])
  const reload=()=>{setToday(panamaDay());setRevision(r=>r+1);onRefresh?.()}
- return <div className="mobile-brief">
-  <section className="panel mobile-welcome"><div><h2>Tu día en PSC</h2><p>{new Intl.DateTimeFormat('es-PA',{dateStyle:'full',timeZone:'America/Panama'}).format(new Date(today+'T12:00:00-05:00'))}</p></div><button className="small-action" disabled={loading||briefLoading} onClick={reload}>Actualizar</button></section>
-  <TransferChecklist2027 compact davidPhone={phone} key={revision} />
-  <section className="panel mobile-daily"><div className="panel-heading"><div><h2>Cierre de RAYO</h2><p>Datos del cierre de sucursal, no liquidaciones bancarias.</p></div></div>
-    {briefLoading?<p>Consultando RAYO…</p>:!rayoClose?<p className="notice warning">{rayoError?'No se pudo consultar el registro de RAYO.':'No hay un cierre verificado disponible.'}</p>:<>
-      <p className={rayoClose.closing_day===today?'notice info':'notice warning'}>{rayoClose.closing_day===today?'Cierre de hoy':'Último cierre disponible (anterior)'} · {rayoClose.closing_day}{rayoClose.cash_balanced===true?' · Caja cuadrada según RAYO':rayoClose.cash_balanced===false?' · Revisar caja':''}</p>
-      <div className="audit-card"><span>Efectivo a depositar según cierre (no confirmación bancaria)</span><strong>{money(rayoClose.cash_to_deposit_cents)}</strong></div>
-      <div className="mobile-kpis">
-        <article><span>Efectivo cobrado</span><strong>{money(rayoClose.cash_collected_cents)}</strong></article>
-        <article><span>Fondo siguiente</span><strong>{money(rayoClose.closing_float_cents)}</strong></article>
-        <article><span>Yappy bruto</span><strong>{money(rayoClose.yappy_cents)}</strong></article>
-        <article><span>Tarjetas según RAYO</span><strong>{money(rayoClose.card_cents)}</strong></article>
-        <article><span>Paquetes entregados</span><strong>{show(rayoClose.packages_delivered)}</strong></article>
-        <article><span>Libras entregadas</span><strong>{show(rayoClose.pounds_delivered)}</strong></article>
-      </div>
-      <p className="mobile-caption">Los montos digitales todavía requieren conciliar la liquidación, las comisiones y los traspasos. No sumar este cierre a los depósitos confirmados.</p>
-    </>}
+ useEffect(()=>{const wake=()=>{if(document.visibilityState==='visible'){setToday(panamaDay());setRevision(r=>r+1)}};document.addEventListener('visibilitychange',wake);return()=>document.removeEventListener('visibilitychange',wake)},[])
+ const estimate=useMemo(()=>estimateClose(close,current?.rates||[]),[close,current])
+ const invoices=useMemo(()=>invoiceBrief(brief?.invoice,today),[brief,today])
+ const expenses=useMemo(()=>expenseBrief(brief?.expense,date),[brief,date])
+ return <div className="mobile-brief close-simple">
+  <section className="panel close-date">
+   <div className="close-date-top"><h2>Consulta de cierres</h2><button className="small-action" onClick={reload} disabled={loading}>Actualizar</button></div>
+   <label htmlFor="closing-date">Fecha del cierre</label>
+   <input id="closing-date" type="date" value={date} max={today} onChange={e=>{if(e.target.value)setSelected(e.target.value)}}/>
+   <div className="close-date-actions"><button className={selected===null?'chosen':''} onClick={()=>setSelected(null)}>Último cierre</button><button className={selected===yesterday(today)?'chosen':''} onClick={()=>setSelected(yesterday(today))}>Ayer</button><button className={selected===today?'chosen':''} onClick={()=>setSelected(today)}>Hoy</button></div>
+   {close&&<p className="close-date-caption">{formatDay(close.closing_day)}</p>}
   </section>
-  <section className="panel mobile-invoices"><div className="panel-heading"><div><h2>Facturas de Alvin por pagar</h2><p>Saldo después de abonos y notas de crédito aplicados.</p></div></div>
-   {briefLoading?<p>Consultando facturas…</p>:invoices.total===null?<p className="notice warning">{briefError?'La consulta de saldos aún no está conectada.':'No hay una lista completa verificada.'} No se puede confirmar un monto pendiente.</p>:<>
-    <p className={invoices.status==='DESACTUALIZADO'?'notice warning':'notice info'}>{invoices.status} · {new Intl.DateTimeFormat('es-PA',{dateStyle:'short',timeStyle:'short',timeZone:'America/Panama'}).format(new Date(invoices.observedAt))}</p>
-    <div className="audit-card"><span>{invoices.status==='DESACTUALIZADO'?'Saldo de última consulta (no actual)':'Saldo pendiente según portal'}</span><strong>{money(invoices.total)}</strong><small>{invoices.count} facturas</small></div>
-    <div className="mobile-invoice-list">{invoices.items.map(i=><article key={i.invoice_number}><div><strong>Factura {i.invoice_number}</strong><small>{i.invoice_date}</small></div><strong>{money(i.balance_cents)}</strong></article>)}</div>
-   </>}
-  </section>
-  <section className="panel mobile-expenses"><div className="panel-heading"><div><h2>Gastos de PSC</h2><p>Mes actual · operativos y comisiones, sin duplicar traslados.</p></div></div>
-   {briefLoading?<p>Consultando gastos…</p>:expenses.operating===null?<p className="notice warning">{expenseError?'La consulta de gastos no está disponible.':'Todavía no hay un corte completo verificado.'} No se presume gasto cero.</p>:<>
-    <p className={expenses.state==='DESACTUALIZADO'?'notice warning':'notice info'}>{expenses.state} · {expenses.periodStart} a {expenses.periodEnd}</p>
-    <div className="audit-card"><span>Gastos operativos registrados (incl. comisiones)</span><strong>{money(expenses.operating)}</strong></div>
-    <div className="mobile-kpis">
-     <article><span>Pagados</span><strong>{money(expenses.paid)}</strong></article>
-     <article><span>Pendientes</span><strong>{money(expenses.pending)}</strong></article>
-     <article><span>Compras asistidas BAC</span><strong>{money(expenses.assisted)}</strong></article>
-     <article><span>Reposiciones a la tarjeta</span><strong>{money(expenses.repayments)}</strong></article>
-     <article><span>Pagos a Alvin</span><strong>{money(expenses.provider)}</strong></article>
-     <article><span>Egresos por clasificar</span><strong>{money(expenses.review)}</strong></article>
-    </div>
-    <details><summary>Ver movimientos registrados ({expenses.items.length})</summary><div className="mobile-invoice-list">{expenses.items.map(i=><article key={i.source_key}><div><strong>{i.description}</strong><small>{i.day} · {i.kind.replaceAll('_',' ')} · {i.status}</small></div><strong>{money(i.amount_cents)}</strong></article>)}</div></details>
-    <p className="mobile-caption">Compras asistidas, reposiciones, pagos de cargas y traslados se muestran por separado; no se agregan otra vez al gasto operativo.</p>
-   </>}
-  </section>
-  <section className="panel mobile-daily"><h2>Reporte diario</h2><p>{loading?'Consultando cierre…':report.status}</p>
-   {!loading&&<><div className="mobile-kpis">
-    <article><span>Efectivo cobrado</span><strong>{money(report.cash.collected)}</strong></article>
-    <article><span>Yappy en cierre</span><strong>{money(report.yappy.internal)}</strong></article>
-    <article><span>Paquetes recibidos</span><strong>{show(report.packages.count)}</strong></article>
-    <article><span>Cobros por revisar</span><strong>{show(report.packages.requiringReview)}</strong></article>
-   </div><p className="mobile-caption">Último cierre disponible: {report.sources.cash.last||'sin registro'}. Montos de cierre, no depósitos confirmados.</p>
-   <details><summary>Revisiones del día ({report.issues.length})</summary><ul>{report.issues.map(i=><li key={i}>{i}</li>)}</ul></details></>}
-  </section>
+  {loading||(!current&&!error)?<section className="panel" role="status">Buscando cierre…</section>:error?<section className="panel" role="alert">No se pudo consultar RAYO. Intenta actualizar.</section>:!estimate?<section className="panel">No hay un cierre registrado para esta fecha. Elige otra fecha o «Último cierre».</section>:<>
+   <section className="panel close-amount"><h2>Tu traslado a Banesco</h2><strong className="close-total">{show(estimate.stephany)}</strong><span className="close-label">{estimate.stephanyComplete?'Neto calculado':'Subtotal de métodos reportados'}</span>
+    <Row label="Yappy (neto)" value={estimate.yappy}/><Row label="ACH" value={estimate.ach}/><Row label="Efectivo a depositar" value={estimate.cash}/>
+   </section>
+   <section className="panel close-amount"><h2>David · tarjetas BAC</h2><strong className="close-total">{show(estimate.david)}</strong><span className="close-label">{estimate.davidComplete?'Neto calculado':'Subtotal de métodos reportados'}</span>
+    <Row label="Tarjeta de crédito (neta)" value={estimate.credit}/><Row label="Tarjeta Clave (neta)" value={estimate.clave}/>
+    {estimate.cardGross!==null&&!estimate.davidComplete&&<p className="mobile-caption">Total bruto de tarjetas en RAYO: {money(estimate.cardGross)}.</p>}
+   </section>
+   <p className="close-disclaimer">{current?.rateError?'No se pudieron consultar todas las tasas. ':''}Importes del cierre con comisiones descontadas; aún no confirman si el dinero fue trasladado. No repetir un depósito ya realizado.</p>
+  </>}
+  <details className="panel close-fold"><summary>Traspasos pendientes e historial</summary><TransferChecklist2027 compact davidPhone={phone} key={revision}/></details>
+  <details className="panel close-fold"><summary>Facturas de Alvin <strong>{invoices.total==null?'':money(invoices.total)}</strong></summary>
+   {invoices.total==null?<p>{brief?'Sin registro disponible.':'Consultando…'}</p>:<><p className="mobile-caption">Última consulta: {invoices.observedAt?new Intl.DateTimeFormat('es-PA',{dateStyle:'short',timeZone:'America/Panama'}).format(new Date(invoices.observedAt)):'sin fecha'} · {invoices.status}</p><div className="mobile-invoice-list">{invoices.items.map(i=><article key={i.invoice_number}><div><strong>Factura {i.invoice_number}</strong><small>{i.invoice_date}</small></div><strong>{money(i.balance_cents)}</strong></article>)}</div></>}
+  </details>
+  <details className="panel close-fold"><summary>Gastos del mes <strong>{expenses.operating==null?'':money(expenses.operating)}</strong></summary>
+   {expenses.operating==null?<p>{brief?'Sin corte de gastos disponible.':'Consultando…'}</p>:<><p className="mobile-caption">{expenses.state} · {expenses.periodStart} a {expenses.periodEnd}</p><Row label="Pagados" value={expenses.paid}/><Row label="Pendientes" value={expenses.pending}/><Row label="Compras asistidas" value={expenses.assisted}/><Row label="Reposiciones" value={expenses.repayments}/><div className="mobile-invoice-list">{expenses.items.map(i=><article key={i.source_key}><div>{i.description}<small>{i.day} · {i.status}</small></div><strong>{money(i.amount_cents)}</strong></article>)}</div></>}
+  </details>
   <button className="primary-button mobile-desktop" onClick={goDesktop}>Abrir panel completo</button>
  </div>
 }
