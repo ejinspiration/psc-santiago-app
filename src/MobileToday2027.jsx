@@ -10,14 +10,16 @@ export default function MobileToday2027({cash=[],yappy=[],alvin=[],payments=[],p
  const [today,setToday]=useState(()=>panamaDay())
  const [snapshot,setSnapshot]=useState(null),[phone,setPhone]=useState(''),[briefLoading,setBriefLoading]=useState(true)
  const [expenseSnapshot,setExpenseSnapshot]=useState(null),[expenseError,setExpenseError]=useState(false)
+ const [rayoClose,setRayoClose]=useState(null),[rayoError,setRayoError]=useState(false)
  const [briefError,setBriefError]=useState(false),[revision,setRevision]=useState(0)
  useEffect(()=>{
-  let active=true;setBriefLoading(true);setBriefError(false);setSnapshot(null);setPhone('');setExpenseSnapshot(null);setExpenseError(false)
+  let active=true;setBriefLoading(true);setBriefError(false);setSnapshot(null);setPhone('');setExpenseSnapshot(null);setExpenseError(false);setRayoClose(null);setRayoError(false)
   Promise.all([
    supabase.from('psc_mobile_invoice_snapshots').select('branch,complete,observed_at,invoices').eq('branch','Santiago').eq('complete',true).order('observed_at',{ascending:false}).limit(1).maybeSingle(),
    supabase.from('psc_mobile_settings').select('david_phone').eq('branch','Santiago').maybeSingle(),
    supabase.from('psc_mobile_expense_snapshots').select('branch,period_start,period_end,complete,observed_at,entries').eq('branch','Santiago').eq('complete',true).eq('period_start',today.slice(0,7)+'-01').order('observed_at',{ascending:false}).limit(1).maybeSingle()
-  ]).then(([a,b,c])=>{if(active){if(a.error)setBriefError(true);else setSnapshot(a.data);if(!b.error)setPhone(b.data?.david_phone||'');if(c.error)setExpenseError(true);else setExpenseSnapshot(c.data)}}).catch(()=>{if(active){setBriefError(true);setExpenseError(true)}}).finally(()=>{if(active)setBriefLoading(false)})
+   ,supabase.from('psc_mobile_close_snapshots').select('branch,closing_day,observed_at,complete,cash_collected_cents,opening_float_cents,physical_cash_cents,closing_float_cents,cash_to_deposit_cents,yappy_cents,card_cents,packages_delivered,pounds_delivered,cash_balanced').eq('branch','Santiago').eq('complete',true).lte('closing_day',today).order('closing_day',{ascending:false}).order('observed_at',{ascending:false}).limit(1).maybeSingle()
+  ]).then(([a,b,c,d])=>{if(active){if(a.error)setBriefError(true);else setSnapshot(a.data);if(!b.error)setPhone(b.data?.david_phone||'');if(c.error)setExpenseError(true);else setExpenseSnapshot(c.data);if(d.error)setRayoError(true);else setRayoClose(d.data)}}).catch(()=>{if(active){setBriefError(true);setExpenseError(true);setRayoError(true)}}).finally(()=>{if(active)setBriefLoading(false)})
   return()=>{active=false}
  },[revision,today])
  useEffect(()=>{const wake=()=>{if(document.visibilityState==='visible'){setToday(panamaDay());setRevision(r=>r+1);onRefresh?.()}};document.addEventListener('visibilitychange',wake);return()=>document.removeEventListener('visibilitychange',wake)},[onRefresh])
@@ -28,6 +30,21 @@ export default function MobileToday2027({cash=[],yappy=[],alvin=[],payments=[],p
  return <div className="mobile-brief">
   <section className="panel mobile-welcome"><div><h2>Tu día en PSC</h2><p>{new Intl.DateTimeFormat('es-PA',{dateStyle:'full',timeZone:'America/Panama'}).format(new Date(today+'T12:00:00-05:00'))}</p></div><button className="small-action" disabled={loading||briefLoading} onClick={reload}>Actualizar</button></section>
   <TransferChecklist2027 compact davidPhone={phone} key={revision} />
+  <section className="panel mobile-daily"><div className="panel-heading"><div><h2>Cierre de RAYO</h2><p>Datos del cierre de sucursal, no liquidaciones bancarias.</p></div></div>
+    {briefLoading?<p>Consultando RAYO…</p>:!rayoClose?<p className="notice warning">{rayoError?'No se pudo consultar el registro de RAYO.':'No hay un cierre verificado disponible.'}</p>:<>
+      <p className={rayoClose.closing_day===today?'notice info':'notice warning'}>{rayoClose.closing_day===today?'Cierre de hoy':'Último cierre disponible (anterior)'} · {rayoClose.closing_day}{rayoClose.cash_balanced===true?' · Caja cuadrada según RAYO':rayoClose.cash_balanced===false?' · Revisar caja':''}</p>
+      <div className="audit-card"><span>Efectivo a depositar según cierre (no confirmación bancaria)</span><strong>{money(rayoClose.cash_to_deposit_cents)}</strong></div>
+      <div className="mobile-kpis">
+        <article><span>Efectivo cobrado</span><strong>{money(rayoClose.cash_collected_cents)}</strong></article>
+        <article><span>Fondo siguiente</span><strong>{money(rayoClose.closing_float_cents)}</strong></article>
+        <article><span>Yappy bruto</span><strong>{money(rayoClose.yappy_cents)}</strong></article>
+        <article><span>Tarjetas según RAYO</span><strong>{money(rayoClose.card_cents)}</strong></article>
+        <article><span>Paquetes entregados</span><strong>{show(rayoClose.packages_delivered)}</strong></article>
+        <article><span>Libras entregadas</span><strong>{show(rayoClose.pounds_delivered)}</strong></article>
+      </div>
+      <p className="mobile-caption">Los montos digitales todavía requieren conciliar la liquidación, las comisiones y los traspasos. No sumar este cierre a los depósitos confirmados.</p>
+    </>}
+  </section>
   <section className="panel mobile-invoices"><div className="panel-heading"><div><h2>Facturas de Alvin por pagar</h2><p>Saldo después de abonos y notas de crédito aplicados.</p></div></div>
    {briefLoading?<p>Consultando facturas…</p>:invoices.total===null?<p className="notice warning">{briefError?'La consulta de saldos aún no está conectada.':'No hay una lista completa verificada.'} No se puede confirmar un monto pendiente.</p>:<>
     <p className={invoices.status==='DESACTUALIZADO'?'notice warning':'notice info'}>{invoices.status} · {new Intl.DateTimeFormat('es-PA',{dateStyle:'short',timeStyle:'short',timeZone:'America/Panama'}).format(new Date(invoices.observedAt))}</p>
