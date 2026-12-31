@@ -471,14 +471,33 @@ function extractStoredPath(notes='') {
   return String(notes).match(/PDF original almacenado en\s+(.+?\.pdf)/i)?.[1] || null
 }
 
-function Login({onLoggedIn}) {
- const [email,setEmail]=useState(''), [password,setPassword]=useState(''), [loading,setLoading]=useState(false), [error,setError]=useState('')
+const recoveryUrl = new URL('?recuperar=1', window.location.origin + window.location.pathname).href
+function Login({onLoggedIn,success=''}) {
+ const [email,setEmail]=useState(''), [password,setPassword]=useState(''), [loading,setLoading]=useState(false), [error,setError]=useState(''), [recover,setRecover]=useState(false), [message,setMessage]=useState(success)
  async function handleSubmit(e) {
-   e.preventDefault();setLoading(true);setError('')
-   try {const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error||!data.session){setError('No se pudo iniciar sesión. Verifica tu correo y contraseña.');return}onLoggedIn(data.session)}
-   catch{setError('No se pudo conectar. Intenta nuevamente.')}finally{setLoading(false)}
+   e.preventDefault();setLoading(true);setError('');setMessage('')
+   try {
+      if(recover){const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:recoveryUrl});if(error){setError('No se pudo solicitar el correo. Espera un momento y vuelve a intentar.');return}setMessage('Si el correo corresponde a una cuenta, recibirás un enlace de recuperación. Revisa tu bandeja de entrada y spam.');return}
+      const {data,error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error||!data.session){setError('No se pudo iniciar sesión. Verifica tu correo y contraseña.');return}onLoggedIn(data.session)
+   }catch{setError('No se pudo conectar. Intenta nuevamente.')}finally{setLoading(false)}
  }
- return <div className="login-page"><form className="login-card" onSubmit={handleSubmit}><img className="psc-logo login-logo" src={PSC_LOGO} alt="Panamá Shipping Co."/><h1>Control Santiago</h1><p>Acceso privado de administración.</p><label>Correo</label><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/><label>Contraseña</label><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/>{error&&<div className="error-box">{error}</div>}<button className="primary-button" disabled={loading}>{loading?'Ingresando…':'Ingresar'}</button></form></div>
+ return <div className="login-page"><form className="login-card" onSubmit={handleSubmit}><img className="psc-logo login-logo" src={PSC_LOGO} alt="Panamá Shipping Co."/><h1>{recover?'Recuperar acceso':'Control Santiago'}</h1><p>{recover?'Te enviaremos un enlace seguro al correo de tu cuenta.':'Acceso privado de administración.'}</p><label>Correo</label><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/>{!recover&&<><label>Contraseña</label><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></>}{error&&<div className="error-box">{error}</div>}{message&&<div className="notice success" role="status">{message}</div>}<button className="primary-button" disabled={loading}>{loading?'Procesando…':recover?'Enviar enlace':'Ingresar'}</button><button className="link-button" type="button" disabled={loading} onClick={()=>{setRecover(!recover);setError('');setMessage('');setPassword('')}}>{recover?'Volver a ingresar':'¿Olvidaste la contraseña?'}</button></form></div>
+}
+function ResetPassword({session,onComplete}) {
+ const [password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const back=()=>window.location.replace(window.location.pathname)
+ async function submit(e) {
+  e.preventDefault();setError('')
+  if(password.length<12){setError('Utiliza al menos 12 caracteres.');return}
+  if(password!==confirmation){setError('Las contraseñas no coinciden.');return}
+  setBusy(true)
+  try{
+   const {error}=await supabase.auth.updateUser({password})
+   if(error){setError('No se pudo actualizar la contraseña. El enlace puede haber vencido o la contraseña no cumple los requisitos.');return}
+   await supabase.auth.signOut({scope:'local'});onComplete()
+  }catch{setError('No se pudo conectar. Intenta nuevamente.')}finally{setBusy(false)}
+ }
+ return <div className="login-page"><form className="login-card" onSubmit={submit}><img className="psc-logo login-logo" src={PSC_LOGO} alt="Panamá Shipping Co."/><h1>Establecer contraseña</h1>{session?<><p>Elige una contraseña nueva exclusivamente para tu acceso de PSC.</p><label>Nueva contraseña</label><input type="password" autoComplete="new-password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)} required/><label>Confirmar contraseña</label><input type="password" autoComplete="new-password" minLength={12} value={confirmation} onChange={e=>setConfirmation(e.target.value)} required/>{error&&<div className="error-box">{error}</div>}<button className="primary-button" disabled={busy}>{busy?'Guardando…':'Guardar nueva contraseña'}</button></>:<p>El enlace no es válido o ha vencido. Solicita otro desde la pantalla de ingreso.</p>}<button type="button" className="link-button" disabled={busy} onClick={back}>Volver a ingresar</button></form></div>
 }
 
 function Dashboard({ session }) {
@@ -1436,6 +1455,8 @@ async function fetchAllRows(table) {
 export default function App() {
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [recovery,setRecovery]=useState(()=>new URLSearchParams(window.location.search).get('recuperar')==='1'||new URLSearchParams(window.location.hash.slice(1)).get('type')==='recovery')
+  const [success,setSuccess]=useState('')
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -1443,7 +1464,8 @@ export default function App() {
       setLoading(false)
     })
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if(event==='PASSWORD_RECOVERY')setRecovery(true)
       setSession(nextSession)
     })
 
@@ -1451,7 +1473,8 @@ export default function App() {
   }, [])
 
   if (loading) return <div className="loading-screen">Cargando…</div>
-  if (!session) return <Login onLoggedIn={setSession} />
+  if (recovery) return <ResetPassword session={session} onComplete={()=>{window.history.replaceState({},'',window.location.pathname);setSession(null);setRecovery(false);setSuccess('Contraseña actualizada. Ingresa con tu nueva contraseña.')}} />
+  if (!session) return <Login onLoggedIn={setSession} success={success} />
   return <AdminGate key={session.user.id} session={session} />
 }
 
