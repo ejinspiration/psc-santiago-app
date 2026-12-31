@@ -6,6 +6,7 @@ import {expenseBrief} from './lib/expenseBrief2027.mjs'
 import {money} from './lib/treasury2027.mjs'
 import {estimateClose} from './lib/closeEstimates2027.mjs'
 import TransferChecklist2027 from './TransferChecklist2027'
+import OwnerTransferQueue from './OwnerTransferQueue'
 const formatDay=d=>new Intl.DateTimeFormat('es-PA',{dateStyle:'full',timeZone:'America/Panama'}).format(new Date(d+'T12:00:00-05:00'))
 const yesterday=d=>new Date(new Date(d+'T12:00:00Z').getTime()-86400000).toISOString().slice(0,10)
 const show=n=>n==null?'No reportado':money(n)
@@ -49,17 +50,20 @@ export default function MobileToday2027({onRefresh,goDesktop}){
    <div className="close-date-actions"><button className={selected===null?'chosen':''} onClick={()=>setSelected(null)}>Último cierre</button><button className={selected===yesterday(today)?'chosen':''} onClick={()=>setSelected(yesterday(today))}>Ayer</button><button className={selected===today?'chosen':''} onClick={()=>setSelected(today)}>Hoy</button></div>
    {close&&<p className="close-date-caption">{formatDay(close.closing_day)}</p>}
   </section>
+  <OwnerTransferQueue today={today} date={date} revision={revision} phone={phone}/>
+  <details className="panel close-fold"><summary>Totales brutos y netos del cierre seleccionado</summary>
   {loading||(!current&&!error)?<section className="panel" role="status">Buscando cierre…</section>:error?<section className="panel" role="alert">No se pudo consultar RAYO. Intenta actualizar.</section>:!estimate?<section className="panel">No hay un cierre registrado para esta fecha. Elige otra fecha o «Último cierre».</section>:<>
-   <section className="panel close-amount"><h2>Tu traslado a Banesco</h2><strong className="close-total">{show(estimate.stephany)}</strong><span className="close-label">{estimate.stephanyComplete?'Neto calculado':'Subtotal de métodos reportados'}</span>
+   <section className="panel close-amount"><h2>Cálculo del cierre · Stephany</h2><strong className="close-total">{show(estimate.stephany)}</strong><span className="close-label">{estimate.stephanyComplete?'Neto calculado':'Subtotal de métodos reportados'}</span>
     <Row label="Yappy (neto)" value={estimate.yappy}/><Row label="ACH" value={estimate.ach}/><Row label="Efectivo a depositar" value={estimate.cash}/>
    </section>
-   <section className="panel close-amount"><h2>David · tarjetas BAC</h2><strong className="close-total">{show(estimate.david)}</strong><span className="close-label">{estimate.davidComplete?'Neto calculado':'Subtotal de métodos reportados'}</span>
+   <section className="panel close-amount"><h2>Cálculo del cierre · David</h2><strong className="close-total">{show(estimate.david)}</strong><span className="close-label">{estimate.davidComplete?'Neto calculado':'Subtotal de métodos reportados'}</span>
     <Row label="Tarjeta de crédito (neta)" value={estimate.credit}/><Row label="Tarjeta Clave (neta)" value={estimate.clave}/>
     {estimate.cardGross!==null&&!estimate.davidComplete&&<p className="mobile-caption">Total bruto de tarjetas en RAYO: {money(estimate.cardGross)}.</p>}
    </section>
    <p className="close-disclaimer">{current?.rateError?'No se pudieron consultar todas las tasas. ':''}Importes del cierre con comisiones descontadas; aún no confirman si el dinero fue trasladado. No repetir un depósito ya realizado.</p>
   </>}
-  <details className="panel close-fold"><summary>Traspasos pendientes e historial</summary><TransferChecklist2027 compact davidPhone={phone} key={revision}/></details>
+  </details>
+  <details className="panel close-fold"><summary>Conciliación bancaria (detalle técnico)</summary><TransferChecklist2027 compact davidPhone={phone} key={revision}/></details>
   <details className="panel close-fold"><summary>Facturas de Alvin <strong>{invoices.total==null?'':money(invoices.total)}</strong></summary>
    {invoices.total==null?<p>{brief?'Sin registro disponible.':'Consultando…'}</p>:<><p className="mobile-caption">Última consulta: {invoices.observedAt?new Intl.DateTimeFormat('es-PA',{dateStyle:'short',timeZone:'America/Panama'}).format(new Date(invoices.observedAt)):'sin fecha'} · {invoices.status}</p><div className="mobile-invoice-list">{invoices.items.map(i=><article key={i.invoice_number}><div><strong>Factura {i.invoice_number}</strong><small>{i.invoice_date}</small></div><strong>{money(i.balance_cents)}</strong></article>)}</div></>}
   </details>
