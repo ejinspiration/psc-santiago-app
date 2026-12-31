@@ -1,0 +1,105 @@
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f6f7f9;color:#171a1f}button,input{font:inherit}.loading-screen,.login-page{min-height:100vh;display:grid;place-items:center}.login-page{background:#f2f4f7}.login-card{width:min(420px,calc(100% - 32px));background:white;padding:36px;border:1px solid #e3e6ea;border-radius:20px;box-shadow:0 18px 50px rgba(20,24,32,.08)}.brand-mark{width:58px;height:58px;border-radius:16px;background:#20242b;color:white;display:grid;place-items:center;font-weight:800;letter-spacing:.05em;margin-bottom:18px}.brand-mark.small{width:42px;height:42px;border-radius:12px;margin:0}.login-card h1{font-size:28px;margin:0 0 6px}.login-card p{margin:0 0 26px;color:#69717d}.login-card label{display:block;font-size:13px;font-weight:700;margin:16px 0 7px}.login-card input{width:100%;height:44px;border:1px solid #d8dde3;border-radius:10px;padding:0 12px;outline:none}.login-card input:focus{border-color:#767f8b}.primary-button{width:100%;height:44px;margin-top:22px;border:0;border-radius:10px;background:#20242b;color:white;font-weight:700;cursor:pointer}.error-box{margin-top:14px;background:#fff2f2;color:#9e2727;padding:10px 12px;border-radius:9px;font-size:13px}.app-shell{display:grid;grid-template-columns:245px 1fr;min-height:100vh}.sidebar{position:sticky;top:0;height:100vh;background:#1d2127;color:white;padding:24px 18px;display:flex;flex-direction:column;justify-content:space-between}.logo-row{display:flex;gap:12px;align-items:center;padding:0 6px 26px}.logo-row strong,.logo-row span{display:block}.logo-row strong{font-size:14px}.logo-row span{font-size:12px;color:#adb5bf;margin-top:2px}nav{display:grid;gap:6px}.nav-item,.logout{border:0;background:transparent;color:#ccd2d9;text-align:left;padding:11px 12px;border-radius:9px;cursor:pointer}.nav-item.active{background:#2c323a;color:white;font-weight:700}.logout{display:flex;align-items:center;gap:8px}.content{padding:34px 40px 60px;max-width:1400px;width:100%;margin:0 auto}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}.topbar h1{margin:0;font-size:28px}.topbar p{margin:5px 0 0;color:#6d7480;font-size:14px}.role-pill{background:#e8ebef;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700}.cards-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.stat-card{background:white;border:1px solid #e3e6ea;border-radius:15px;padding:18px}.stat-icon{width:38px;height:38px;border-radius:10px;background:#f0f2f5;display:grid;place-items:center;margin-bottom:18px}.stat-card span{display:block;color:#6b7380;font-size:13px}.stat-card strong{display:block;font-size:27px;margin-top:6px}.panel{margin-top:18px;background:white;border:1px solid #e3e6ea;border-radius:15px;padding:22px}.panel-heading{display:flex;justify-content:space-between;align-items:center}.panel h2{font-size:18px;margin:0 0 4px}.panel p{margin:0;color:#707783;font-size:13px}.upload-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.upload-tile{min-height:120px;border:1px dashed #cbd1d8;background:#fafbfc;border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#3b424c}.upload-tile:hover{border-color:#8e98a5;background:#f6f8fa}.upload-tile:disabled{opacity:.55;cursor:not-allowed}.upload-tile strong{font-size:14px}.upload-tile span{font-size:12px;color:#858c96}.hidden-input{display:none}.notice{margin-top:18px;padding:11px 13px;border-radius:10px;font-size:13px}.notice.info{background:#eef3f8;color:#34495e}.notice.success{background:#edf8f0;color:#27643a}.notice.error{background:#fff0f0;color:#942d2d}.empty-state{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;color:#626a75}.empty-state strong{color:#222831}.empty-state span{max-width:500px;font-size:13px}.role-pill,.stat-card,.panel,.upload-tile{box-shadow:0 1px 2px rgba(20,24,32,.02)}@media(max-width:900px){.app-shell{grid-template-columns:1fr}.sidebar{position:relative;height:auto;flex-direction:row;align-items:center}.sidebar nav,.sidebar .logout,.logo-row span{display:none}.logo-row{padding:0}.content{padding:24px 18px}.cards-grid{grid-template-columns:repeat(2,1fr)}.upload-grid{grid-template-columns:1fr}}@media(max-width:520px){.cards-grid{grid-template-columns:1fr}.topbar{align-items:flex-start}.role-pill{margin-left:12px}.login-card{padding:28px 22px}}
+.link-button{width:100%;margin-top:12px;border:0;background:transparent;color:#4d5663;font-weight:700;cursor:pointer;padding:8px}.link-button:hover{text-decoration:underline}.psc-logo{display:block;object-fit:contain}.login-logo{width:100%;max-width:310px;height:92px;margin:0 auto 18px}.sidebar-logo{width:58px;height:42px;object-fit:contain;border-radius:8px;background:white;padding:3px;flex:0 0 auto}
+.audit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:18px}
+.audit-card{background:#fff;border:1px solid #e3e6ea;border-radius:15px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.audit-card span{font-size:13px;color:#6b7380}.audit-card strong{font-size:30px}.audit-card small{font-size:12px;color:#7c8490}
+.audit-card.good{border-left:4px solid #63a875}.audit-card.warn{border-left:4px solid #c99a47}
+.summary-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill,.status{display:inline-flex;align-items:center;border-radius:999px;font-size:12px;font-weight:700;padding:6px 10px}
+.pill.good,.status.ok{background:#edf8f0;color:#27643a}.pill.warn,.status.review{background:#fff4df;color:#835d17}.pill.neutral{background:#eef1f4;color:#5d6672}
+.table-wrap{margin-top:18px;overflow:auto;border:1px solid #e5e8ec;border-radius:12px}
+.table-wrap table{width:100%;border-collapse:collapse;min-width:900px;background:white}
+.table-wrap th{background:#f7f8fa;color:#5f6772;text-align:left;font-size:12px;padding:12px 14px;border-bottom:1px solid #e5e8ec;white-space:nowrap}
+.table-wrap td{padding:12px 14px;border-bottom:1px solid #edf0f2;font-size:13px;vertical-align:middle}
+.table-wrap tbody tr:hover{background:#fafbfc}.table-wrap tbody tr:last-child td{border-bottom:0}
+.tracking-cell{max-width:260px;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.sidebar-logo{width:64px;height:48px;object-fit:contain;border-radius:9px;background:white;padding:4px;flex:0 0 auto}
+@media(max-width:900px){.audit-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.audit-grid{grid-template-columns:1fr}}
+.stat-sub{display:block;margin-top:6px;color:#8a929d;font-size:11px;font-weight:600}.small-action{border:0;border-radius:9px;background:#20242b;color:#fff;font-size:12px;font-weight:700;padding:8px 11px;cursor:pointer}.small-action:disabled{opacity:.55;cursor:not-allowed}
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.filter-bar select,.filter-bar input{height:40px;border:1px solid #d8dde3;border-radius:10px;background:#fff;padding:0 11px;color:#2b3139}
+.filter-bar input{min-width:280px;flex:1}
+.filter-clear{height:40px;border:1px solid #d8dde3;background:#fff;border-radius:10px;padding:0 12px;font-weight:700;cursor:pointer;color:#525b66}
+.filter-result{margin-top:10px;color:#7a828d;font-size:12px}
+@media(max-width:700px){.filter-bar{display:grid;grid-template-columns:1fr}.filter-bar input{min-width:0;width:100%}}
+
+.clickable-card{border:0;text-align:left;cursor:pointer;width:100%;font:inherit}
+.clickable-card:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(16,24,40,.08)}
+.card-link{display:block;margin-top:8px;font-weight:700;color:#59626d}
+.pill-button{border:0;cursor:pointer}
+.focus-panel{outline:2px solid rgba(201,145,32,.22);outline-offset:2px}
+
+.submodule-tabs{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}
+.submodule-tabs button{border:1px solid #d8dde3;background:#fff;border-radius:10px;padding:10px 14px;font-weight:700;color:#4b5563;cursor:pointer}
+.submodule-tabs button.active{background:#20242b;color:#fff;border-color:#20242b}
+.compact-summary{margin-top:0}
+
+/* PSC mobile: reachable navigation, touch controls, no horizontal page overflow. */
+.app-shell{grid-template-columns:245px minmax(0,1fr)}
+.content,.sidebar>div,.transfer-checklist,.transfer-checklist .audit-card{min-width:0}
+.transfer-checklist{margin:0 0 18px}
+.transfer-checklist .panel-heading{gap:12px;align-items:flex-start}
+.transfer-checklist .audit-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.transfer-checklist .audit-card{overflow-wrap:anywhere}
+.transfer-checklist .audit-card strong{font-variant-numeric:tabular-nums;font-size:clamp(20px,4.5vw,28px)}
+.transfer-checklist button{min-height:44px;touch-action:manipulation;white-space:normal}
+.transfer-checklist .primary-button{margin-top:8px;background:#216543}
+.transfer-checklist .primary-button:disabled{opacity:.55;cursor:not-allowed}
+.transfer-checklist .small-action:focus-visible,.transfer-checklist .primary-button:focus-visible,.sidebar button:focus-visible{outline:3px solid #69a6ff;outline-offset:2px}
+.transfer-checklist .summary-pills{gap:8px}
+.transfer-checklist .notice{overflow-wrap:anywhere}
+@media(max-width:900px){
+ .app-shell{grid-template-columns:minmax(0,1fr)}
+ .sidebar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 14px;position:relative;height:auto;align-items:start}
+ .sidebar>div{display:contents}
+ .sidebar .logo-row{grid-column:1;grid-row:1;min-height:44px}
+ .sidebar .logout{display:flex;grid-column:2;grid-row:1;min-height:44px;align-items:center;white-space:nowrap}
+ .sidebar nav{display:flex;grid-column:1/-1;grid-row:2;overflow-x:auto;overscroll-behavior-x:contain;gap:6px;padding:3px 0 7px;scrollbar-width:thin}
+ .sidebar .nav-item{min-height:44px;flex:0 0 auto;white-space:nowrap}
+ .content{padding:16px 14px max(28px,env(safe-area-inset-bottom));max-width:100%}
+ .topbar{gap:8px;flex-wrap:wrap;margin-bottom:16px}
+ .topbar h1{font-size:22px}
+ .topbar p{overflow-wrap:anywhere}
+ .role-pill{margin-left:0}
+ .panel{min-width:0;padding:16px}
+ .transfer-checklist .panel-heading{flex-direction:column}
+ .transfer-checklist .summary-pills{width:100%}
+ .transfer-checklist .summary-pills button{flex:1 1 auto}
+ .transfer-checklist .audit-card{padding:14px}
+ .transfer-checklist .audit-card .small-action{width:100%}
+ .table-wrap{max-width:100%}
+}
+@media(max-width:520px){
+ .transfer-checklist .audit-grid{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px}
+ .transfer-checklist .audit-card strong{font-size:26px}
+ .transfer-checklist .summary-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .transfer-checklist .summary-pills:has(>button:only-child){grid-template-columns:1fr}
+ .transfer-checklist .notice button{width:100%;margin-top:8px}
+}
+
+/* PSC Hoy: mobile operational inbox, full dashboard available separately. */
+.mobile-brief{max-width:760px;margin:0 auto;display:grid;gap:14px}
+.mobile-brief .panel{margin:0}
+.mobile-welcome{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mobile-welcome h2,.mobile-brief h2{font-size:20px;margin:0 0 6px}
+.mobile-welcome p{margin:0;text-transform:capitalize}
+.mobile-brief .small-action,.mobile-brief button,.whatsapp-direct{min-height:44px}
+.mobile-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mobile-kpis article{padding:14px;border-radius:12px;background:#f4f6f8;min-width:0;display:flex;flex-direction:column;gap:7px}
+.mobile-kpis strong{font-size:clamp(14px,4vw,20px);overflow-wrap:anywhere}
+.mobile-kpis span,.mobile-caption{font-size:12px;color:#626c78}
+.mobile-invoice-list{display:grid;gap:8px;margin-top:12px}
+.mobile-invoice-list article{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #e1e5e9;padding:12px 0;overflow-wrap:anywhere}
+.mobile-invoice-list small{display:block;color:#68727d;margin-top:4px}
+.mobile-brief details summary{cursor:pointer;font-weight:650;padding:10px 0}
+.whatsapp-direct{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;background:#216543;color:white;border-radius:9px;padding:10px 14px;margin:10px 0;font-weight:700}
+.mobile-desktop{width:100%;min-height:48px}
+@media(max-width:760px){.mobile-today-shell .sidebar .nav-item:not(:nth-child(-n+2)){display:none}.mobile-today-shell .sidebar nav{overflow:visible}.mobile-today-shell .sidebar nav button{flex:1}.mobile-brief .audit-card strong{overflow-wrap:anywhere;font-size:clamp(18px,5vw,25px)}.mobile-brief .panel{border-radius:14px;padding:15px}.mobile-brief .notice{font-size:13px}.mobile-brief .primary-button{width:100%}}
+
+/* Date-by-date accumulated tasks */
+.transfer-date-list{list-style:none;margin:10px 0;padding:0;display:grid;gap:7px}
+.transfer-date-list li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #e1e5e9;font-size:13px}
+.transfer-date-list b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.transfer-group details{margin-top:10px}.transfer-group details summary{cursor:pointer;font-size:13px;font-weight:650}
+.transfer-group .audit-grid{margin-top:8px}
