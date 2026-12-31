@@ -1087,7 +1087,7 @@ function Dashboard({ session }) {
 
   const isReviewer = profile?.role === 'revisor'
   const nav = [
-    ...(profile?.role==='admin'&&profile.active ? [['hoy','Hoy']] : []),
+    ...(profile?.role==='admin'&&profile.active ? [['hoy','Cierres']] : []),
     ['resumen','Resumen'],
     ...(!isReviewer ? [['cargas','Cargas']] : []),
     ['cierres','Cierres'],
